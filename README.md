@@ -1,19 +1,43 @@
+![A pixel-art coffee cup next to the UnSleep Mac title against a colorful sunset](assets/cover.jpg)
+
 # UnSleep Mac
 
-A macOS menu bar app that keeps your Mac awake, including when the lid is closed. With only the built-in display in use, the app requests display sleep when you close the lid.
+UnSleep Mac is a small macOS menu bar app that keeps your Mac awake, even with the lid closed. With only the built-in display in use, the app asks macOS to turn the display off when you close the lid.
 
-Choose **Prevent Sleep** or **Keep Awake for…** from the menu bar and authorize the session. Timed sessions start counting down after authorization. Choose **Keep Awake Indefinitely** under **Keep Awake for…** to clear the timer while keeping the current session active. **Stop at 20% Battery** restores normal sleep when running on battery. **Open at Login** starts the menu bar app without starting a sleep prevention session. Choose **Open Window** from the menu bar to show the controls. Closing the window hides it while the app keeps running. The coffee cup in the menu bar is filled and shows steam while sleep prevention is active. Select **Allow Sleep** or **Quit** to restore normal sleep. macOS manages the display when the lid reopens.
+## Install
 
-## Build
+1. On an Apple silicon Mac, download the app ZIP from [GitHub Releases](https://github.com/correriadev/unsleep-mac/releases).
+2. Extract it, drag **UnSleep Mac.app** to **Applications**, and open it.
+3. Click the cup in the menu bar, select **Prevent Sleep**, and approve the macOS prompt. Select **Allow Sleep** to end the session.
 
-Run `./build.sh` on macOS. The signed ZIP is written to `dist/`.
+The release has an ad hoc signature and macOS may require approval before opening the downloaded app. Each release includes a SHA-256 checksum.
 
-## Local Touch ID setup
+## Use the menu bar
 
-Build with the macOS Command Line Tools. Extract the ZIP and run `sh native/setup.sh "/absolute/path/to/UnSleep Mac.app"` from this checkout. Approve the one-time administrator prompt. The installed service accepts requests from that local build and macOS user. For each session, macOS offers Touch ID and the login password fallback. The app uses its regular administrator prompt when the local service has not been set up for that build.
+- **Keep Awake for…** starts a 30-minute, one-hour, or two-hour session. Choose **Keep Awake Indefinitely** to clear the timer during a session.
+- **Stop at 20% Battery** restores normal sleep at 20% charge or below while using battery power.
+- **Open at Login** starts the menu bar app when you sign in.
+- **Open Window** shows the controls and the version. The cup fills and shows steam while a session is active.
 
-## Install from GitHub
+### Optional Touch ID setup
 
-Download the Apple silicon ZIP and its SHA-256 file from [Releases](https://github.com/correriadev/unsleep-mac/releases). With the two files in the same folder, run `shasum -a 256 -c "UnSleep Mac 0.1.11.zip.sha256"` for version 0.1.11. Extract the ZIP, move **UnSleep Mac.app** to **Applications**, and open the app. The ZIP uses an ad hoc signature and has no Apple notarization. Touch ID requires the separate local setup above.
+The default prompt accepts an administrator password. To use Touch ID with a login password fallback, use the setup script from the matching release's source checkout. Pass the absolute path of the extracted app.
 
-GitHub Actions builds and checks the ZIP on an Apple silicon runner. The release workflow copies the verified files from a selected successful build on `main`.
+```sh
+sh native/setup.sh "/absolute/path/to/UnSleep Mac.app"
+```
+
+The setup asks for administrator approval once and authorizes that particular build and local macOS user.
+
+## Contribute
+
+You need an Apple silicon Mac and Apple's Command Line Tools. Fork the repository, clone your fork, and run the build.
+
+```sh
+sh build.sh
+sh scripts/verify-app.sh "dist/UnSleep Mac 0.1.11.zip"
+```
+
+Open an issue for bugs or feature ideas. For a pull request, include the macOS version you tested and how to reproduce or verify your change. For sleep behavior changes, test with the lid open and closed, and check that **Allow Sleep** restores normal sleep.
+
+[GitHub Actions](https://github.com/correriadev/unsleep-mac/actions) builds and verifies the ZIP. Releases use the ZIP and checksum from a selected successful build on `main`.
