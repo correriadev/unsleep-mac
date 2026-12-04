@@ -41,5 +41,18 @@ jobs:
           version=${BASH_REMATCH[1]}
           sha256sum -c "$asset.sha256"
           unzip -tq "$asset"
-          gh release create "v$version" "$asset" "$asset.sha256" \
-            --target "$sha" --title "UnSleep Mac $version" --generate-notes
+          published="UnSleep.Mac.$version.zip"
+          mv "$asset" "$published"
+          sha256sum "$published" > "$published.sha256"
+          tag="v$version"
+          if existing=$(gh api "repos/$GH_REPO/releases/tags/$tag" 2>/dev/null); then
+            digest=$(cut -d ' ' -f 1 "$published.sha256")
+            jq -e --arg sha "$sha" --arg asset "$published" --arg digest "sha256:$digest" '
+              .target_commitish == $sha and
+              any(.assets[]; .name == $asset and .digest == $digest)
+            ' <<< "$existing" > /dev/null
+            gh release upload "$tag" "$published.sha256" --clobber
+          else
+            gh release create "$tag" "$published" "$published.sha256" \
+              --target "$sha" --title "UnSleep Mac $version" --generate-notes
+          fi
