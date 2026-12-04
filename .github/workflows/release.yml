@@ -1,0 +1,45 @@
+name: Publish validated macOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Build macOS app run on main
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Verify source run and publish its artifact
+        shell: bash
+        run: |
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          metadata=$(gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID")
+          sha=$(jq -er --arg repository "$GH_REPO" '
+            select(.conclusion == "success" and .head_branch == "main"
+              and .path == ".github/workflows/build.yml"
+              and .head_repository.full_name == $repository) | .head_sha
+          ' <<< "$metadata")
+          gh run download "$BUILD_RUN_ID" --name UnSleep-Mac-Apple-Silicon --dir release
+          cd release
+          set -- ./*.zip
+          [[ $# == 1 && -f "$1" ]]
+          asset=${1#./}
+          [[ "$asset" =~ ^UnSleep\ Mac\ ([0-9]+\.[0-9]+\.[0-9]+)\.zip$ ]]
+          version=${BASH_REMATCH[1]}
+          sha256sum -c "$asset.sha256"
+          unzip -tq "$asset"
+          gh release create "v$version" "$asset" "$asset.sha256" \
+            --target "$sha" --title "UnSleep Mac $version" --generate-notes

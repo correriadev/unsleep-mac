@@ -2,6 +2,7 @@ name: Build macOS app
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -11,16 +12,33 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - name: Build and verify
-        run: |
-          sh -n worker.sh
-          sh build.sh
-          unzip -tq dist/*.zip
-      - name: Upload app
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v7
         with:
-          name: UnSleep-Mac
-          path: dist/*.zip
+          persist-credentials: false
+      - name: Build and verify Apple silicon app
+        run: |
+          test "$(uname -m)" = arm64
+          for script in build.sh worker.sh native/setup.sh native/install-service.sh; do
+            sh -n "$script"
+          done
+          sh build.sh
+          sh scripts/verify-app.sh dist/*.zip
+      - name: Generate checksum
+        working-directory: dist
+        run: |
+          set -- ./*.zip
+          test "$#" -eq 1
+          asset=${1#./}
+          shasum -a 256 "$asset" > "$asset.sha256"
+          shasum -a 256 -c "$asset.sha256"
+      - name: Upload app and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: UnSleep-Mac-Apple-Silicon
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
           if-no-files-found: error
+          retention-days: 14
